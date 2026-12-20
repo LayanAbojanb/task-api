@@ -9,7 +9,7 @@
 | Evidence | Link / screenshot | Date | Student | What does it prove? |
 |---|---|---|---|---|
 | E1 PR + review | PR #1, #2, #5, #6, #7 · `E1_*.png` | 2026-12-17 – 2026-12-20 | Layan + Baraah | Different authors, real review comments, fix commits after review, partner merged after green CI (exceptions recorded under "Process notes") |
-| E2 Local tests | `E2_pytest_ruff.png` | 2026-12-17 | Layan | pytest and ruff pass locally, project path visible |
+| E2 Local tests | `E2_pytest_ruff_local_layan.png`, `E2_pytest_ruff_local_baraah.png` | 2026-12-17 – 2026-12-20 | Layan + Baraah | pytest and ruff pass locally, project path visible |
 | E3 Failed CI | F1 run 50625816562 · F2 run 50626187956 | 2026-12-20 | Layan (F1), Baraah (F2) | CI catches a broken API requirement and a broken Docker build |
 | E4 Fixed green CI | F1 run 50626137549 · F2 run 50626836533 | 2026-12-20 | Layan (F1), Baraah (F2) | A fix commit turns CI green again |
 | E5 Docker build + health | `E5_*.png` | 2026-12-20 | Layan | Image builds and runs, `/health` 200, non-root user; F3 diagnosed and fixed |
@@ -19,6 +19,8 @@
 
 ## E1 – Pull requests and review
 
+Overview: `E1_all_pull_requests.png` (all PRs with authors and status), `E1_git_log_graph.png` (branch and merge history).
+
 ### PR #1 – API tests + CI (Author: Layan · Reviewer/Merger: Baraah)
 - **Date:** opened 2026-12-17, merged 2026-12-20
 - **Link:** https://github.com/LayanAbojanb/task-api/pull/1 · CI: https://github.com/LayanAbojanb/task-api/actions/runs/50165681509
@@ -27,14 +29,14 @@
 - **Fix:** commit `3922567` adds `test_create_task_accepts_title_of_exactly_120_chars` (201); the conversation was resolved.
 - **Verification:** 11 passed locally, CI green; Baraah merged after green CI (merge commit `8905aa0`).
 - **Note:** the review was submitted as a comment; the formal "Approve" button was not clicked before this merge (see "Process notes").
-- **Screenshots:** `E1_PR1_green_ci.png`, `E1_PR1_review_thread.png`, `E1_PR1_merged.png`
+- **Screenshots:** `E1_PR1_review_comment.png`, `E1_PR1_merged_by_baraah.png`
 
 ### PR #2 – Dockerfile + Docker build in CI (Author: Baraah · Reviewer/Merger: Layan)
 - **Date:** 2026-12-20
 - **Link:** https://github.com/LayanAbojanb/task-api/pull/2
 - **Result:** Layan built and ran the image locally: `/health` 200, `POST /tasks` 201, `docker exec ... whoami` → `appuser`. Review comment on the `chown appuser /app/data` line (SQLite can write without root; data lives inside the container until Compose + volume).
 - **Verification:** Approved after green CI (including `Docker build smoke check`); Layan merged (merge commit `9ce4002`).
-- **Screenshot:** `E1_PR2_merged.png`
+- **Screenshots:** `E1_PR2_review_by_layan.png`, `E1_PR2_approved_merged_by_layan.png`, `E5_PR2_ci_green_docker.png`
 
 ### PR #5 – Compose + PostgreSQL (Author: Baraah · Reviewer/Merger: Layan)
 - **Date:** 2026-12-20
@@ -42,7 +44,7 @@
 - **Result:** Layan ran the persistence test (see E6) and commented: `.env.example` says "letters/digits only" but the placeholder password `change-me` contains a hyphen.
 - **Fix:** commit `59822bc` – alphanumeric placeholder password.
 - **Verification:** Approved, CI green; Layan merged (merge commit `7db62fb`).
-- **Screenshot:** `E1_PR5_merged.png`
+- **Screenshots:** `E1_PR5_review_comment_approved.png`, `E1_PR5_review_fix_merged.png`, `E6_PR_compose_ci_green.png`
 
 ### PR #6 – README + engineering decisions (Author: Baraah · Reviewer/Merger: Layan)
 - **Date:** 2026-12-20 · **Link:** https://github.com/LayanAbojanb/task-api/pull/6
@@ -61,12 +63,12 @@
 ---
 
 ## E2 – Local tests and lint
-- **Date / Student:** 2026-12-17 / Layan
-- **Command:** `python -m pytest -v` and `python -m ruff check .` in `~/task-api-starter` (WSL, venv active)
+- **Date / Student:** 2026-12-17 / Layan; Baraah repeated it on her machine while reviewing PR #1
+- **Command:** `python -m pytest -v` and `python -m ruff check .` from the project root (WSL, venv active)
 - **Result:** `10 passed` (2 smoke + 8 new tests; 11 after the review fix), `All checks passed!`
 - **Cause / Fix:** no failure
 - **Verification:** the same commands pass in CI (PR #1 run)
-- **Screenshot:** `E2_pytest_ruff.png`
+- **Screenshots:** `E2_pytest_ruff_local_layan.png`, `E2_pytest_ruff_local_baraah.png`
 
 ---
 
@@ -78,7 +80,7 @@
 - **Root cause:** application behavior violates `docs/API_SPEC.md` ("New tasks start with `todo`").
 - **Fix:** commit `b29f8bb` restores `"todo"`.
 - **Verification (green):** https://github.com/LayanAbojanb/task-api/actions/runs/50626137549 – all tests pass.
-- **Screenshots:** `E3_F1_red_local.png`, `E3_F1_red_pr.png`, `E3_F1_red_ci.png`, `E4_F1_green_ci.png`
+- **Screenshots:** `E3_F1_red_ci.png`, `E4_F1_green_ci.png`
 
 ## E3 + E4 – F2: failing Docker build in CI
 - **Date / Student:** 2026-12-20 / Baraah
@@ -89,7 +91,7 @@
 - **Fix:** commit `40b6081` restores `COPY requirements.txt` → `RUN pip install` (also keeps the dependency layer cached).
 - **Verification (green):** https://github.com/LayanAbojanb/task-api/actions/runs/50626836533
 - **Note:** `COPY . .` before the install is *not* an F2 failure – it builds, it only breaks the cache (anti-pattern).
-- **Screenshots:** `E3_F2_red_ci.png`, `E4_F2_green_ci.png`
+- **Screenshots:** `E3_F2_local_build_failed.png`, `E3_F2_red_ci.png`, `E4_F2_green_ci.png`
 
 ---
 
@@ -97,7 +99,7 @@
 - **Date / Student:** 2026-12-20 / Layan
 - **Commands:** `docker build -t task-api:local .` · `docker run -d --rm --name task-api-test -p 8000:8000 task-api:local` · `curl -i http://127.0.0.1:8000/health` · `docker exec task-api-test whoami`
 - **Result:** build finished, container `Up`, `/health` → `200 {"status":"ok"}`, `POST /tasks` → `201`, `whoami` → `appuser`.
-- **Screenshot:** `E5_docker_build_run.png`
+- **Screenshots:** `E5_docker_build_run_health.png`, `E5_PR2_ci_green_docker.png` (CI step `Docker build smoke check`)
 
 ### F3 – container fails at runtime (local only)
 - **Break:** branch `experiment/f3-runtime` (local, no commit): `CMD` module changed from `app.main:app` to `app.mainx:app`.
@@ -124,7 +126,7 @@
   docker volume ls --filter name=task-api
   ```
 - **Result:** api started only after db was healthy; the task survived removing and recreating the containers; volume `task-api-starter_pgdata` exists (`<folder>_pgdata`).
-- **Screenshots:** `E6_compose_persistence.png`, `E6_compose_persistence_full.png`
+- **Screenshots:** `E6_compose_up_post_get.png`, `E6_persistence_after_down_up.png`, `E6_env_not_tracked.png` (`.env` is not tracked by Git), `E6_PR_compose_ci_green.png`
 
 ### F4 – Compose cannot reach the DB (local only)
 - **Break:** host in `DATABASE_URL` changed from `db` to `dbx`.
@@ -132,7 +134,7 @@
 - **Root cause:** inside the Compose network, services are reached by their service name (Compose DNS); `dbx` does not exist. `localhost` would also fail, because inside the api container it points to the api container itself.
 - **Fix:** host restored to `db`, `docker compose up -d`.
 - **Verification:** `/health` 200, `POST`/`GET /tasks` work.
-- **Screenshots:** `E6_F4_db_connection_failed.png`, `E6_F4_fixed.png`
+- **Screenshots:** `E6_F4_api_cannot_resolve_db.png`, `E6_F4_api_exited_logs.png`, `E6_F4_fixed.png`
 - F4 was not run in GitHub Actions.
 
 ---
