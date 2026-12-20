@@ -60,3 +60,10 @@ def test_delete_task_returns_204_and_removes_it(client):
     response = client.delete(f"/tasks/{task['id']}")
     assert response.status_code == 204
     assert client.get("/tasks").json() == []
+
+
+# Boundary: exactly 120 chars is the maximum allowed (review feedback)
+def test_create_task_accepts_title_of_exactly_120_chars(client):
+    response = client.post("/tasks", json={"title": "a" * 120})
+    assert response.status_code == 201
+    assert len(response.json()["title"]) == 120
