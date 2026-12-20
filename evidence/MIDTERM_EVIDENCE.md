@@ -14,6 +14,7 @@
 | E4 Fixed green CI | F1 run 50626137549 · F2 run 50626836533 | 2026-12-20 | Layan (F1), Baraah (F2) | A fix commit turns CI green again |
 | E5 Docker build + health | `E5_*.png` | 2026-12-20 | Baraah (Dockerfile, build/run); Layan (PR #2 review with `whoami`; F3) | Image builds and runs, `/health` 200, non-root user; F3 diagnosed and fixed |
 | E6 Compose API + PostgreSQL | `E6_*.png` | 2026-12-20 | Baraah (Compose, persistence, F4); Layan (reproduced in PR #5 review) | db healthy, API on PostgreSQL, data survives `down`/`up`; F4 diagnosed and fixed |
+| Stage 8 Clean clone | `S8_clean_clone_persistence.png` | 2026-12-20 | Baraah | The project runs from a fresh clone using only the README |
 
 ---
 
@@ -140,6 +141,16 @@ Overview: `E1_all_pull_requests.png` (all PRs with authors and status), `E1_git_
 - **Verification:** `/health` 200, `POST`/`GET /tasks` work.
 - **Screenshots:** `E6_F4_api_cannot_resolve_db.png`, `E6_F4_api_exited_logs.png`, `E6_F4_fixed.png`
 - F4 was not run in GitHub Actions.
+
+---
+
+## Stage 8 – Reproduce from a clean clone
+- **Date / Student:** 2026-12-20 / Baraah
+- **Command:** `git clone https://github.com/LayanAbojanb/task-api.git /tmp/task-api-clean`, then only the steps in `README.md` (venv, tests, lint, Docker build, `.env`, Compose, persistence test)
+- **Result:** `11 passed`, ruff `All checks passed!`, `docker build` OK, Compose: db `healthy` and api `Up`; after `docker compose down` (without `-v`) and `up -d` the task was still there (volume `task-api-clean_pgdata`).
+- **Cause / Fix:** no failure; no README fixes were needed.
+- **Verification:** the clone was set up using only the README, without any other files or instructions.
+- **Screenshot:** `S8_clean_clone_persistence.png`
 
 ---
 
