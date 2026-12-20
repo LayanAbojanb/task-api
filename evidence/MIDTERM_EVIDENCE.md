@@ -12,8 +12,8 @@
 | E2 Local tests | `E2_pytest_ruff_local_layan.png`, `E2_pytest_ruff_local_baraah.png` | 2026-12-17 – 2026-12-20 | Layan + Baraah | pytest and ruff pass locally, project path visible |
 | E3 Failed CI | F1 run 50625816562 · F2 run 50626187956 | 2026-12-20 | Layan (F1), Baraah (F2) | CI catches a broken API requirement and a broken Docker build |
 | E4 Fixed green CI | F1 run 50626137549 · F2 run 50626836533 | 2026-12-20 | Layan (F1), Baraah (F2) | A fix commit turns CI green again |
-| E5 Docker build + health | `E5_*.png` | 2026-12-20 | Layan | Image builds and runs, `/health` 200, non-root user; F3 diagnosed and fixed |
-| E6 Compose API + PostgreSQL | `E6_*.png` | 2026-12-20 | Layan + Baraah | db healthy, API on PostgreSQL, data survives `down`/`up`; F4 diagnosed and fixed |
+| E5 Docker build + health | `E5_*.png` | 2026-12-20 | Baraah (Dockerfile, build/run); Layan (PR #2 review with `whoami`; F3) | Image builds and runs, `/health` 200, non-root user; F3 diagnosed and fixed |
+| E6 Compose API + PostgreSQL | `E6_*.png` | 2026-12-20 | Baraah (Compose, persistence, F4); Layan (reproduced in PR #5 review) | db healthy, API on PostgreSQL, data survives `down`/`up`; F4 diagnosed and fixed |
 
 ---
 
@@ -96,9 +96,11 @@ Overview: `E1_all_pull_requests.png` (all PRs with authors and status), `E1_git_
 ---
 
 ## E5 – Docker build, run and health (+ F3)
-- **Date / Student:** 2026-12-20 / Layan
-- **Commands:** `docker build -t task-api:local .` · `docker run -d --rm --name task-api-test -p 8000:8000 task-api:local` · `curl -i http://127.0.0.1:8000/health` · `docker exec task-api-test whoami`
-- **Result:** build finished, container `Up`, `/health` → `200 {"status":"ok"}`, `POST /tasks` → `201`, `whoami` → `appuser`.
+- **Date / Student:** 2026-12-20 / Baraah (Dockerfile, build and run); Layan verified it in the PR #2 review (including `whoami`) and ran F3
+- **Commands:** `docker build -t task-api:local .` · `docker run --rm -p 8000:8000 task-api:local` · `curl -i http://127.0.0.1:8000/health` · `curl -i -X POST http://127.0.0.1:8000/tasks -H 'Content-Type: application/json' -d '{"title":"From Docker"}'`; in the PR #2 review Layan also ran `docker exec task-api-test whoami`
+- **Result:** build finished, container `Up`, `/health` → `200 {"status":"ok"}`, `POST /tasks` → `201`; in Layan's review `whoami` → `appuser` (non-root).
+- **Cause / Fix:** no failure (the failure case is F3 below)
+- **Verification:** CI step `Docker build smoke check` green on PR #2
 - **Screenshots:** `E5_docker_build_run_health.png`, `E5_PR2_ci_green_docker.png` (CI step `Docker build smoke check`)
 
 ### F3 – container fails at runtime (local only)
@@ -113,7 +115,7 @@ Overview: `E1_all_pull_requests.png` (all PRs with authors and status), `E1_git_
 ---
 
 ## E6 – Compose: API + PostgreSQL + persistence (+ F4)
-- **Date / Student:** 2026-12-20 / Layan (persistence test as reviewer of PR #5), Baraah (F4)
+- **Date / Student:** 2026-12-20 / Baraah (Compose, persistence test, F4); Layan reproduced the persistence test while reviewing PR #5
 - **Commands:**
   ```
   cp .env.example .env              # local password, git-ignored
@@ -125,7 +127,9 @@ Overview: `E1_all_pull_requests.png` (all PRs with authors and status), `E1_git_
   curl .../tasks                    # [{"id":1,"title":"Persist me","status":"todo"}]
   docker volume ls --filter name=task-api
   ```
-- **Result:** api started only after db was healthy; the task survived removing and recreating the containers; volume `task-api-starter_pgdata` exists (`<folder>_pgdata`).
+- **Result:** api started only after db was healthy; the task survived removing and recreating the containers; volume `task-api_pgdata` exists (Compose names it `<project folder>_pgdata`; in Layan's local folder it was `task-api-starter_pgdata`).
+- **Cause / Fix:** no failure (the failure case is F4 below)
+- **Verification:** `GET /tasks` after `down`/`up` still returns "Persist me"; `.env` is not tracked by Git
 - **Screenshots:** `E6_compose_up_post_get.png`, `E6_persistence_after_down_up.png`, `E6_env_not_tracked.png` (`.env` is not tracked by Git), `E6_PR_compose_ci_green.png`
 
 ### F4 – Compose cannot reach the DB (local only)
@@ -143,5 +147,5 @@ Overview: `E1_all_pull_requests.png` (all PRs with authors and status), `E1_git_
 
 | Student | Branch / PR | Main contribution | Partner's component I can explain |
 |---|---|---|---|
-| Layan Abojanb | `feature/api-tests` (PR #1), `experiment/f1-test-failure` (PR #3), `experiment/f3-runtime` (local), `docs/testing-ci-git-and-evidence` (PR #7) | Repository setup, 9 API tests, CI workflow (lint + tests), F1, F3, evidence log, AI usage, decisions for Git/Review, Testing, CI; reviewed and merged PR #2, #5, #6 | Dockerfile (layer order, non-root user, `0.0.0.0`), Compose (healthcheck, `service_healthy`, `db` host, named volume) |
+| Layan Abojanb | `feature/api-tests` (PR #1), `experiment/f1-test-failure` (PR #3), `experiment/f3-runtime` (local), `docs/evidence-screenshots` (PR #7) | Repository setup, 9 API tests, CI workflow (lint + tests), F1, F3, evidence log, AI usage, decisions for Git/Review, Testing, CI; reviewed and merged PR #2, #5, #6 | Dockerfile (layer order, non-root user, `0.0.0.0`), Compose (healthcheck, `service_healthy`, `db` host, named volume) |
 | Baraah Daghash | `feature/dockerfile` (PR #2), `experiment/f2-docker-build` (PR #4), `feature/compose-postgres` (PR #5), `docs/readme-and-decisions` (PR #6) | Dockerfile + `.dockerignore`, Docker build step in CI, F2, Compose + PostgreSQL + volume, F4, README, decisions for Dockerfile, Compose, PostgreSQL, Volume; reviewed and merged PR #1 and PR #7 | API tests (four test types, boundary test, isolated test DB), CI triggers and steps |
