@@ -33,3 +33,27 @@ Each component: **Goal → Choice → Reason → Risk → Verification → Best 
 - **Risk:** `docker compose down -v` deletes the volume and every task.
 - **Verification:** `POST` "Persist me" → `docker compose down` (without `-v`) → `docker volume ls` shows `task-api_pgdata` → `docker compose up -d` → `GET /tasks` still returns it. New ids continue the sequence (the next task got id 2).
 - **Best practice:** named volume for state, stateless application containers, never `-v` in a persistence test.
+
+## Git / Review
+- **Goal:** Every change is reviewed by the partner before it reaches `main`.
+- **Choice:** One branch per change (`feature/*`, `docs/*`, `experiment/*`), a PR to `main` with a description (what, why, how to verify), a partner review with a concrete comment, merge only after green CI. No self-approval, no self-merge, no `--force`.
+- **Reason:** A second person catches what the author misses, and the PR keeps a record of the discussion. Example: in PR #1 the review found a missing boundary test (exactly 120 characters), which was added in commit `3922567` before the merge.
+- **Risk:** Rubber-stamp reviews ("LGTM") add nothing; merging a red PR or one's own PR skips the check; force-push deletes history and evidence.
+- **Verification:** PR #1 (author Layan, merged by Baraah), PR #2, #5, #6 (author Baraah, approved and merged by Layan) – each with a review comment and green CI. In PR #1 the review was a comment without the formal "Approve" button; from PR #2 on, every PR was approved before merge. Experiment PRs #3 and #4 were drafts and closed without merge.
+- **Best practice:** small focused PRs, review the diff and run it, fix by pushing to the same branch, draft PRs for experiments, protect `main` from direct breaks.
+
+## Testing
+- **Goal:** Automatically detect when the API stops meeting `docs/API_SPEC.md`.
+- **Choice:** 9 new pytest tests in `tests/test_tasks_api.py` covering the four required types: success (`POST` → 201, status `todo`), bad input (empty title, 121 characters → 422; exactly 120 → 201), status update (`PATCH` → 200 and saved; invalid status → 422), error case (`PATCH`/`DELETE` unknown id → 404; `DELETE` → 204 and removed).
+- **Reason:** Each test checks a requirement from the spec, not an implementation detail. Tests also check side effects (the task was not saved / was really updated / was really removed). The `client` fixture in `tests/conftest.py` creates a fresh in-memory SQLite database per test, so tests are independent and never touch `data/tasks.db`.
+- **Risk:** Testing only one side of a limit (fixed by the 120-character boundary test); changing a test instead of the code hides bugs.
+- **Verification:** `pytest -v` → 11 passed locally and in CI. F1: changing the default status in `app/main.py` made `test_create_task_starts_as_todo` fail (`assert 'done' == 'todo'`).
+- **Best practice:** tests derived from the contract, boundary values, isolated test database, one behavior per test, descriptive test names.
+
+## CI
+- **Goal:** Run the same checks on a clean machine for every change, before it reaches `main`.
+- **Choice:** `.github/workflows/ci.yml` on `pull_request` to `main` and `push` to `main`; one job on `ubuntu-latest`: Checkout → Setup Python 3.12 (pip cache) → install `requirements-dev.txt` → `ruff check .` → `pytest -v` → `docker build` smoke check.
+- **Reason:** "Works on my machine" is not enough; CI uses a fresh runner and the same Python version as the Docker image. Fast checks (lint, tests) run first, so failures are reported early. The Docker step proves the image still builds; nothing is published.
+- **Risk:** CI only builds the image and does not run it, so a wrong `CMD` stays green (F3). Adding the Docker step before a Dockerfile exists makes CI red. A token without the `workflow` scope cannot push workflow files.
+- **Verification:** green runs on PR #1 and later PRs; red → green in F1 (tests) and F2 (Docker build).
+- **Best practice:** run on every PR, pin the language version, cache dependencies, fail fast, keep the run URL as evidence.
