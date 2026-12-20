@@ -24,7 +24,7 @@ def list_tasks(db: Session = Depends(get_db)):
 
 @app.post("/tasks", response_model=TaskOut, status_code=status.HTTP_201_CREATED)
 def create_task(payload: TaskCreate, db: Session = Depends(get_db)):
-    task = Task(title=payload.title, status="done")
+    task = Task(title=payload.title, status="todo")
     db.add(task)
     db.commit()
     db.refresh(task)
