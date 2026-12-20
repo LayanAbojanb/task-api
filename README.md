@@ -34,6 +34,7 @@ compose.yaml              api + db (PostgreSQL) with healthcheck and named volum
 - **Python 3.11+** (we use 3.12, the same version as CI and the Docker image)
 - **Docker** with **Docker Compose v2** (`docker compose version`)
 - **curl**
+- **openssl** (used to generate a random database password)
 
 Check:
 
@@ -46,7 +47,7 @@ docker compose version
 
 ## 1. Clone
 
-The repository is private; you need collaborator or read access.
+The repository is public; anyone can clone it.
 
 ```bash
 git clone https://github.com/LayanAbojanb/task-api.git
