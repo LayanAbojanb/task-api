@@ -9,8 +9,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # 4. Dependencies first -> layer cache
-COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt .
 
 # 5. Application code last (changes often)
 COPY app ./app
